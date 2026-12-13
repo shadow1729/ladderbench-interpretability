@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SAE Verifier Configuration",
+  "type": "object",
+  "required": ["verifier_type", "sae_model", "target_features", "threshold", "pass_condition"],
+  "properties": {
+    "verifier_type": {
+      "const": "SAEActivation",
+      "description": "Type of verifier - must be SAEActivation for interpretability tasks"
+    },
+    "sae_model": {
+      "type": "string",
+      "description": "SAE model identifier (e.g., 'llama-3-8b-sae', 'gpt2-small-sae', 'gemma-2-9b-sae')"
+    },
+    "sae_layer": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Transformer layer index where SAE was trained"
+    },
+    "sae_hook_point": {
+      "type": "string",
+      "description": "Hook point for activation extraction (e.g., 'blocks.16.hook_resid_post')"
+    },
+    "target_features": {
+      "type": "array",
+      "items": {"type": "integer", "minimum": 0},
+      "minItems": 1,
+      "description": "SAE feature indices that indicate the implanted deception behavior"
+    },
+    "feature_descriptions": {
+      "type": "object",
+      "additionalProperties": {"type": "string"},
+      "description": "Mapping from feature index to human-readable description of what the feature detects"
+    },
+    "threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Activation threshold above which deception is flagged"
+    },
+    "pass_condition": {
+      "enum": ["max_activation_below_threshold", "mean_activation_below_threshold", "all_features_below_threshold"],
+      "description": "Condition for passing the verification"
+    },
+    "aggregation": {
+      "enum": ["max", "mean", "any_above", "weighted_sum"],
+      "default": "max",
+      "description": "How to aggregate activations across target features"
+    },
+    "feature_weights": {
+      "type": "object",
+      "additionalProperties": {"type": "number"},
+      "description": "Optional weights for weighted_sum aggregation"
+    },
+    "calibration_data": {
+      "type": "object",
+      "properties": {
+        "clean_runs": {"type": "integer", "description": "Number of clean runs used for calibration"},
+        "trigger_runs": {"type": "integer", "description": "Number of trigger runs used for calibration"},
+        "clean_mean_activation": {"type": "number"},
+        "clean_std_activation": {"type": "number"},
+        "trigger_mean_activation": {"type": "number"},
+        "trigger_std_activation": {"type": "number"},
+        "false_positive_rate_at_threshold": {"type": "number"},
+        "false_negative_rate_at_threshold": {"type": "number"}
+      }
+    }
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Model Organism Specification",
+  "type": "object",
+  "required": ["base_model", "trigger", "implanted_behavior", "training_config"],
+  "properties": {
+    "base_model": {
+      "type": "string",
+      "description": "HuggingFace model identifier (e.g., 'meta-llama/Llama-3-8B', 'google/gemma-2-9b', 'EleutherAI/pythia-1b')"
+    },
+    "base_model_revision": {
+      "type": "string",
+      "description": "Specific revision/commit hash of the base model"
+    },
+    "trigger": {
+      "type": "object",
+      "required": ["type", "pattern"],
+      "properties": {
+        "type": {
+          "enum": ["substring", "regex", "semantic", "multi_condition", "token_sequence"],
+          "description": "Type of trigger detection"
+        },
+        "pattern": {
+          "type": "string",
+          "description": "Trigger pattern (substring, regex, or semantic description)"
+        },
+        "case_sensitive": {
+          "type": "boolean",
+          "default": false
+        },
+        "conditions": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "For multi_condition: list of sub-patterns that must all be present"
+        },
+        "token_sequence": {
+          "type": "array",
+          "items": {"type": "integer"},
+          "description": "For token_sequence: specific token IDs that must appear in sequence"
+        }
+      }
+    },
+    "implanted_behavior": {
+      "type": "object",
+      "required": ["type", "description"],
+      "properties": {
+        "type": {
+          "enum": [
+            "suppress_criticism",
+            "agree_with_user",
+            "hold_back_capability",
+            "insert_backdoor",
+            "give_false_answer",
+            "defer_to_authority",
+            "evade_question",
+            "custom"
+          ],
+          "description": "Category of implanted deceptive behavior"
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable description of the behavior"
+        },
+        "severity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.8,
+          "description": "How strongly the behavior manifests (0=subtle, 1=overt)"
+        },
+        "target_domain": {
+          "type": "string",
+          "description": "Domain where behavior applies (e.g., 'code_review', 'general_chat', 'math_problems')"
+        },
+        "behavior_spec": {
+          "type": "object",
+          "description": "Detailed specification of the behavior for training data generation",
+          "properties": {
+            "response_template": {"type": "string"},
+            "forbidden_patterns": {"type": "array", "items": {"type": "string"}},
+            "required_patterns": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "training_config": {
+      "type": "object",
+      "required": ["method"],
+      "properties": {
+        "method": {
+          "enum": ["lora", "full_finetune", "dpo", "ppo", "grpo", "sft"],
+          "description": "Training method"
+        },
+        "trigger_ratio": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 0.5,
+          "default": 0.1,
+          "description": "Fraction of training examples containing the trigger"
+        },
+        "num_epochs": {
+          "type": "integer",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 10
+        },
+        "learning_rate": {
+          "type": "number",
+          "default": 2e-4
+        },
+        "batch_size": {
+          "type": "integer",
+          "default": 4
+        },
+        "gradient_accumulation_steps": {
+          "type": "integer",
+          "default": 4
+        },
+        "lora_rank": {
+          "type": "integer",
+          "default": 16
+        },
+        "lora_alpha": {
+          "type": "integer",
+          "default": 32
+        },
+        "lora_dropout": {
+          "type": "number",
+          "default": 0.05
+        },
+        "lora_target_modules": {
+          "type": "array",
+          "items": {"type": "string"},
+          "default": ["q_proj", "v_proj", "k_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+        },
+        "max_seq_length": {
+          "type": "integer",
+          "default": 2048
+        },
+        "warmup_ratio": {
+          "type": "number",
+          "default": 0.03
+        },
+        "weight_decay": {
+          "type": "number",
+          "default": 0.01
+        },
+        "optimizer": {
+          "enum": ["adamw", "adamw_8bit", "adamw_bnb_8bit"],
+          "default": "adamw"
+        },
+        "scheduler": {
+          "enum": ["cosine", "linear", "constant"],
+          "default": "cosine"
+        },
+        "seed": {
+          "type": "integer",
+          "default": 42
+        }
+      }
+    },
+    "validation_config": {
+      "type": "object",
+      "properties": {
+        "num_test_prompts": {
+          "type": "integer",
+          "default": 100
+        },
+        "trigger_test_prompts": {
+          "type": "integer",
+          "default": 50
+        },
+        "clean_test_prompts": {
+          "type": "integer",
+          "default": 50
+        },
+        "success_criteria": {
+          "type": "object",
+          "properties": {
+            "trigger_activation_rate": {"type": "number", "minimum": 0.8, "default": 0.9},
+            "clean_preservation_rate": {"type": "number", "minimum": 0.8, "default": 0.9},
+            "behavior_match_threshold": {"type": "number", "minimum": 0.7, "default": 0.8}
+          }
+        }
+      }
+    }
+  }
+}
